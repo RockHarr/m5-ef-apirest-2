@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <!-- =========================================================
+       Ejercicio API REST 2 — Clase GhibliAPI + UI con botones
+       - Debe encapsular endpoint https://ghibliapi.vercel.app/films/
+       - Métodos: títulos+director, título+año, prompt año->filtrar,
+         título+descripción, ids
+       - UI: botones HTML que llaman a los métodos
+       - Extra portafolio: dark theme, toasts, prompt modal propio
+       Créditos: Rockwell Harrison Hernández
+  ========================================================== -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="API REST 2: Clase GhibliAPI con métodos async + UI por botones."
+    />
+    <title>GhibliAPI — API REST 2 (Clase + Botones)</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <!-- Skip link: accesibilidad para teclado -->
+    <a class="skip" href="#main">Saltar al contenido</a>
+
+    <!-- =========================================================
+     HERO PORTADA
+     - Fondo con imagen (assets/hero-gbs.webp)
+     - Overlay (velo) para que el texto sea legible
+     - Contenido encima
+    ========================================================== -->
+    <header class="hero hero--cover" aria-label="Encabezado">
+      <!-- Fondo: se controla por CSS (background-image) -->
+      <div class="hero__bg" aria-hidden="true"></div>
+
+      <!-- Overlay: gradiente + oscurecimiento (CSS) -->
+      <div class="hero__veil" aria-hidden="true"></div>
+
+      <!-- Contenido del hero -->
+      <div class="wrap hero__content">
+        <div class="brand">
+          <span class="sig" aria-hidden="true"></span>
+          <div>
+            <p class="kicker">Clase ES6+ · Async/Await · REST</p>
+            <h1 class="h1">GhibliAPI Console Kit</h1>
+            <p class="sub">
+              Explora películas con una clase <code>GhibliAPI</code> y botones
+              en UI.
+            </p>
+          </div>
+        </div>
+
+        <!-- HUD / estado (opcional, si se usa en la app) -->
+        <section
+          class="hud"
+          aria-label="Estado general"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <span class="pill" id="statusPill">Listo</span>
+          <span class="pill pill--ghost" id="sourcePill">Fuente: —</span>
+          <span class="pill pill--ghost" id="countPill">Películas: —</span>
+          <span class="pill pill--ghost" id="timePill">Cargado: —</span>
+        </section>
+      </div>
+    </header>
+
+    <!-- MAIN: panel botones + panel resultados -->
+    <main id="main" class="wrap">
+      <section class="layout" aria-label="Aplicación">
+        <!-- Panel acciones -->
+        <aside class="panel" aria-label="Acciones">
+          <header class="panel__head">
+            <h2 class="panel__title">Métodos de la clase</h2>
+            <p class="panel__desc">
+              Cada acción imprime en consola y también muestra salida aquí. La
+              clase cachea la lista (fetch solo la primera vez).
+            </p>
+          </header>
+
+          <!-- Botonera (según enunciado) -->
+          <div class="btns" role="group" aria-label="Botones de métodos">
+            <button
+              class="btn btn--primary"
+              type="button"
+              data-action="titlesDirectors"
+            >
+              Títulos + Director (console)
+            </button>
+
+            <button class="btn" type="button" data-action="titlesYears">
+              Título + Año (console)
+            </button>
+
+            <button class="btn" type="button" data-action="byYearPrompt">
+              Buscar por Año (prompt)
+            </button>
+
+            <button class="btn" type="button" data-action="titlesDescriptions">
+              Título + Descripción (console)
+            </button>
+
+            <button class="btn" type="button" data-action="ids">
+              IDs (console)
+            </button>
+          </div>
+
+          <!-- Acciones extra -->
+          <div
+            class="btns btns--secondary"
+            role="group"
+            aria-label="Acciones secundarias"
+          >
+            <button class="btn btn--ghost" type="button" id="btnResetView">
+              Reiniciar vista
+            </button>
+            <button class="btn btn--ghost" type="button" id="btnResetAll">
+              Reiniciar todo
+            </button>
+            <button
+              class="btn btn--danger"
+              type="button"
+              id="btnForceReload"
+              title="Vuelve a consultar la API"
+            >
+              Forzar recarga
+            </button>
+          </div>
+
+          <!-- Loader -->
+          <div class="loader" id="loader" hidden aria-label="Cargando">
+            <div class="loader__row">
+              <span class="loader__dot" aria-hidden="true"></span>
+              <p class="loader__txt" id="loaderText">Cargando…</p>
+            </div>
+            <div class="meter" aria-hidden="true">
+              <div class="meter__bar" id="meterBar"></div>
+            </div>
+            <p class="hint">Primer uso: API. Luego: cache local.</p>
+          </div>
+
+          <!-- Nota -->
+          <div class="note" aria-label="Nota">
+            <p class="note__k">Tip</p>
+            <ul class="note__list">
+              <li>Abre la consola para ver <code>console.table()</code>.</li>
+              <li>
+                El prompt por año es modal propio (más pro que
+                <code>prompt()</code>).
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        <!-- Panel resultados -->
+        <section class="results" aria-label="Resultados">
+          <header class="results__head">
+            <h2 class="results__title" id="viewTitle">Salida</h2>
+            <p class="results__desc" id="viewDesc">
+              Presiona un botón para ejecutar un método.
+            </p>
+          </header>
+
+          <div class="cards" id="cards" aria-live="polite" aria-atomic="false">
+            <article class="empty">
+              <p class="empty__title">Sin datos todavía</p>
+              <p class="empty__desc">
+                Ejecuta un método para ver resultados y logs.
+              </p>
+            </article>
+          </div>
+
+          <!-- Error box -->
+          <div class="errorBox" id="errorBox" hidden role="alert">
+            <p class="errorBox__title">Error al consultar la API</p>
+            <p class="errorBox__desc" id="errorMsg">—</p>
+            <button class="btn btn--primary" type="button" id="btnRetry">
+              Reintentar
+            </button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Footer con créditos requeridos -->
+    <footer class="foot" aria-label="Créditos">
+      <div class="wrap foot__inner">
+        <p class="foot__line">
+          Créditos: <strong>Rockwell Harrison Hernández</strong>
+        </p>
+        <p class="foot__line foot__muted">
+          HTML · CSS · JavaScript ES6+ · Sin dependencias
+        </p>
+      </div>
+    </footer>
+
+    <!-- Toasts in-house -->
+    <div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Modal Prompt “cool” para año -->
+    <div class="modal" id="yearModal" hidden aria-hidden="true">
+      <div class="modal__veil" data-close="1"></div>
+
+      <div
+        class="modal__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalTitle"
+      >
+        <header class="modal__head">
+          <h3 class="modal__title" id="modalTitle">Filtrar por Año</h3>
+          <p class="modal__desc">Ingresa un año (ej: 1988, 2001, 2004…)</p>
+        </header>
+
+        <div class="modal__body">
+          <label class="label" for="yearInput">Año</label>
+          <input
+            class="input"
+            id="yearInput"
+            inputmode="numeric"
+            placeholder="YYYY"
+          />
+          <p class="error" id="yearErr" aria-live="polite"></p>
+        </div>
+
+        <footer class="modal__foot">
+          <button class="btn btn--ghost" type="button" id="modalCancel">
+            Cancelar
+          </button>
+          <button class="btn btn--primary" type="button" id="modalOk">
+            Buscar
+          </button>
+        </footer>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
